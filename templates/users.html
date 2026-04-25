@@ -1,0 +1,264 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/adminbase.css') }}">
+<style>
+    .admin-container {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .admin-header h1 {
+        margin: 0;
+        font-size: 28px;
+        color: #333;
+    }
+
+    .btn-add {
+        background: linear-gradient(135deg, #992B15 0%, #D08370 100%);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-add:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.6);
+    }
+
+    .search-container {
+        margin-bottom: 20px;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 12px 20px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        background-color: white;
+    }
+
+    .search-input::placeholder {
+        color: #999;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .admin-table-container {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+    .admin-table thead {
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .admin-table th {
+        padding: 16px;
+        text-align: left;
+        font-weight: 600;
+        color: #495057;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .admin-table td {
+        padding: 14px 16px;
+        border-bottom: 1px solid #e9ecef;
+        color: #495057;
+        font-size: 14px;
+    }
+
+    .admin-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .role-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .role-admin {
+        background-color: #ffe0e0;
+        color: #dc3545;
+    }
+
+    .role-staff {
+        background-color: #e0f2ff;
+        color: #007bff;
+    }
+
+    .role-user {
+        background-color: #f0f0f0;
+        color: #6c757d;
+    }
+
+    .action-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-edit, .btn-delete {
+        padding: 6px 10px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-edit {
+        color: #007bff;
+    }
+
+    .btn-edit:hover {
+        background-color: #e0f2ff;
+    }
+
+    .btn-delete {
+        color: #dc3545;
+    }
+
+    .btn-delete:hover {
+        background-color: #ffe0e0;
+    }
+
+    .empty-row {
+        text-align: center;
+        padding: 40px 16px;
+        color: #999;
+    }
+
+    .table-stats {
+        margin-top: 16px;
+        padding: 12px 16px;
+        background-color: #f8f9fa;
+        border-radius: 0 0 8px 8px;
+        font-size: 13px;
+        color: #666;
+        text-align: right;
+    }
+</style>
+{% endblock %}
+
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>User Management</h1>
+        <a href="{{ url_for('user_add_form') }}" class="btn-add">+ Add User</a>
+    </div>
+
+    <div class="search-container">
+        <input type="text" class="search-input" placeholder="Search users..." id="searchInput">
+    </div>
+
+    <div class="admin-table-container">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">User ID</th>
+                    <th style="width: 25%;">Username</th>
+                    <th style="width: 15%;">Role</th>
+                    <th style="width: 28%;">Church</th>
+                    <th style="width: 20%;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if users %}
+                    {% for user in users %}
+                    <tr>
+                        <td><strong>#{{ user.user_id }}</strong></td>
+                        <td>{{ user.username }}</td>
+                        <td><span class="role-badge role-{{ user.role }}">{{ user.role }}</span></td>
+                        <td>
+                            {% if user.church_id %}
+                                {% set church = churches | selectattr('church_id', 'equalto', user.church_id) | first %}
+                                {{ church.church_name if church else 'Unknown Church' }}
+                            {% else %}
+                                <span style="color: #28a745; font-weight: bold;">System Admin</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <a href="{{ url_for('user_edit_form', user_id=user.user_id) }}" class="btn-edit" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#274483">
+                                <path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"/>
+                            </svg></a>
+                                <form method="POST" action="{{ url_for('user_delete', user_id=user.user_id) }}" style="display:inline;" onsubmit="return confirm('Delete user: {{ user.username }}?');">
+                                    <button type="submit" class="btn-delete" title="Delete"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#BB271A">
+                                    <path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/>
+                                </svg></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty-row">No users found. Click "+ Add User" to create one.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+        <div class="table-stats">
+            Total Users: <strong>{{ users | length }}</strong>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple search functionality
+    const searchInput = document.getElementById('searchInput');
+    const table = document.querySelector('.admin-table tbody');
+    const rows = table.querySelectorAll('tr');
+
+    if (searchInput) {
+        searchInput.addEventListener('keyup', function() {
+            const query = this.value.toLowerCase();
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        });
+    }
+</script>
+{% endblock %}

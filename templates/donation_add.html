@@ -1,0 +1,60 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Add Donation{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Add Donation</h2>
+    <form action="{{ url_for('donation_add_submit') }}" method="POST">
+        <label>First Name:</label><br>
+        <input type="text" name="first_name" placeholder="First Name" required><br><br>
+
+        <label>Last Name:</label><br>
+        <input type="text" name="last_name" placeholder="Last Name" required><br><br>
+
+        <label>Church:</label><br>
+        <select name="church_id" required>
+            <option value="" disabled selected>Select Church</option>
+            {% for church in churches %}
+            <option value="{{ church.church_id }}">{{ church.church_name }}</option>
+            {% endfor %}
+        </select><br><br>
+
+        <label>Email:</label><br>
+        <input type="email" name="email" placeholder="Email" required><br><br>
+
+        <label>Phone:</label><br>
+        <input type="text" name="phone" placeholder="Phone"><br><br>
+
+        <label>Donation Type:</label><br>
+        <select name="donation_type" required>
+            <option value="">Select type...</option>
+            <option value="tithe">Tithe</option>
+            <option value="offering">Offering</option>
+            <option value="special collection">Special Collection</option>
+            <option value="pledge">Pledge</option>
+        </select><br><br>
+
+        <label>Amount (PHP):</label><br>
+        <input type="number" name="amount" min="1" step="0.01" required placeholder="0.00"><br><br>
+
+        <label>Payment Method:</label><br>
+        <select name="payment_method" required>
+            <option value="">Select payment method...</option>
+            <option value="gcash">GCash</option>
+            <option value="paymaya">PayMaya</option>
+            <option value="bank">Bank Transfer</option>
+        </select><br><br>
+
+
+        <div class="btn-group full">
+            <button type="submit" class="btn-submit">Add Donation</button>
+            <a href="{{ url_for('donations') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

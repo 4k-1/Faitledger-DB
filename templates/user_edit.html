@@ -1,0 +1,41 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Edit User{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Edit User: {{ user.username }}</h2>
+    <form action="{{ url_for('user_edit_submit', user_id=user.user_id) }}" method="POST">
+        <label>Username:</label><br>
+        <input type="text" name="username" value="{{ user.username }}" required><br><br>
+
+        <label>Password (Leave blank to keep current password):</label><br>
+        <input type="password" name="password" placeholder="Enter new password or leave blank"><br><br>
+
+        <label>Role:</label><br>
+        <select name="role" required>
+            <option value="">Select Role</option>
+            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+            <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option>
+            <option value="user" {% if user.role == 'user' %}selected{% endif %}>User</option>
+        </select><br><br>
+
+        <label>Church (Optional):</label><br>
+        <select name="church_id">
+            <option value="" {% if not user.church_id %}selected{% endif %}>No Specific Church (System Admin)</option>
+            {% for church in churches %}
+            <option value="{{ church.church_id }}" {% if church.church_id == user.church_id %}selected{% endif %}>{{ church.church_name }}</option>
+            {% endfor %}
+        </select><br><br>
+
+        <div class="btn-group full">
+            <button type="submit" class="btn-submit">Update User</button>
+            <a href="{{ url_for('user_list') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

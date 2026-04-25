@@ -1,0 +1,261 @@
+/* Dashboard specific styles */
+
+.quick-access {
+    margin-top: 20px;
+}
+
+.qa-card {
+    min-height: 180px;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    overflow: auto;
+    margin-top: 30px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #D16D6A 0%, #BD4C31 100%);
+    color: white;
+    padding: 25px 30px;
+    border-bottom: none;
+    border-radius: 16px;
+}
+
+.card-header h3 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.card-header h3::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 24px;
+    background: white;
+    border-radius: 2px;
+}
+
+.card table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.card table thead {
+    background: #f8f9fa;
+}
+
+.card table th {
+    background: #f8f9fa;
+    padding: 18px 20px;
+    text-align: left;
+    font-weight: 700;
+    color: #333;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #e8e8e8;
+}
+
+.card table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #555;
+    font-size: 14px;
+}
+
+.card table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.card table tbody tr:hover {
+    background: #f9f9f9;
+    box-shadow: inset 0 0 8px rgba(255, 85, 85, 0.05);
+}
+
+.card table td:last-child {
+    font-size: 18px;
+    cursor: pointer;
+    text-align: center;
+}
+
+.card table td:last-child span {
+    margin-right: 8px;
+    transition: all 0.2s ease;
+}
+
+.card table td:last-child span:hover {
+    color: #ff5555;
+    transform: scale(1.15);
+}
+
+.crud-btn {
+    border: none;
+    border-radius: 6px;
+    background-color: white;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#edit-btn {
+    color: #4A90E2;
+}
+
+#edit-btn:hover {
+    background-color: #e3f2fd;
+    color: #2563eb;
+}
+
+#delete-btn {
+    color: #ff5555;
+}
+
+#delete-btn:hover {
+    background-color: #ffe5e5;
+    color: #e64444;
+}
+
+.qa-link {
+    text-decoration: none;  
+    color: inherit;         
+    display: block;        
+}
+
+.qa-link:hover {
+    text-decoration: none;
+}
+
+.donation-search {
+    width: 100%;                     
+    max-width: 100%;                 
+    padding: 14px 16px 14px 45px;   
+    font-size: 14px;
+    border: 2px solid #e8e8e8;
+    border-radius: 8px;           
+    margin-bottom: 20px;             
+    background-color: #fff;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' height='20' viewBox='0 -960 960 960' width='20' fill='%23888'><path d='M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z'/></svg>");
+    background-repeat: no-repeat;
+    background-size: 18px;
+    background-position: 14px center;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.donation-search::placeholder {
+    color: #999;
+}
+
+.donation-search:focus {
+    outline: none;
+    border-color: #ff5555;
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 85, 85, 0.1);
+}
+
+/* Make tables scrollable on small screens */
+.card table {
+    min-width: 700px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .dashboard-header { padding: 20px 16px; margin: -12px -12px 16px -12px; }
+    .dashboard-header h1 { font-size: 22px; }
+    .dashboard-header p { font-size: 14px; }
+    .quick-access { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .qa-card { padding: 18px; min-height: 150px; }
+    .qa-icon { font-size: 30px; margin-bottom: 10px; }
+    .qa-card h3 { font-size: 16px; }
+    .donation-search { padding: 12px 14px 12px 40px; }
+}
+
+@media (max-width: 600px) {
+    .dashboard-header { padding: 18px 12px; margin: -8px -8px 12px -8px; }
+    .dashboard-header h1 { font-size: 20px; }
+    .dashboard-header p { font-size: 13px; }
+    .quick-access { grid-template-columns: 1fr; gap: 12px; }
+    .qa-card { padding: 14px; min-height: 120px; }
+    .qa-icon { font-size: 26px; }
+    .qa-card h3 { font-size: 15px; }
+    .donation-search { padding: 10px 12px 10px 38px; }
+    /* Make table easier to read by enabling horizontal scroll */
+    .card table { min-width: 600px; }
+}
+
+/* Quick access layout and animations (global for admin pages) */
+.dashboard-header {
+    background: linear-gradient(135deg, #3d1f1f 0%, #2a1515 50%, #1a0d0d 100%);
+    padding: 28px 20px;
+    margin: -20px -20px 20px -20px;
+    color: white;
+    border-radius: 10px 10px 0 0;
+}
+
+.dashboard-header h1 {
+    font-size: 26px;
+    margin: 0 0 6px 0;
+    font-weight: 800;
+}
+
+.dashboard-header p {
+    margin: 0;
+    opacity: 0.95;
+}
+
+.quick-access {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 22px;
+    margin-top: 18px;
+}
+
+.qa-card {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(6, 24, 44, 0.06);
+    border-top: 4px solid transparent;
+    transition: transform 0.36s ease, box-shadow 0.36s ease;
+    transform: translateY(8px);
+    opacity: 0;
+    animation: fadeUp 0.6s forwards;
+}
+
+.qa-card:nth-child(1) { animation-delay: 0.05s; }
+.qa-card:nth-child(2) { animation-delay: 0.10s; }
+.qa-card:nth-child(3) { animation-delay: 0.15s; }
+.qa-card:nth-child(4) { animation-delay: 0.20s; }
+
+.qa-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 18px 40px rgba(6, 24, 44, 0.12);
+}
+
+.qa-card.blue { border-top-color: #4A90E2; }
+.qa-card.orange { border-top-color: #ff9d5b; }
+.qa-card.purple { border-top-color: #7a6fc4; }
+.qa-card.pink { border-top-color: #d08370; }
+.qa-card.teal { border-top-color: #7ca7d8; }
+
+.qa-icon { font-size: 36px; margin-bottom: 12px; color: inherit; transition: transform 0.3s ease; }
+
+.qa-card h3 { font-size: 18px; margin-bottom: 6px; font-weight: 700; }
+.qa-card p { margin: 0; color: #666; }
+
+@keyframes fadeUp {
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* small helpers */
+.add-btn { background: linear-gradient(135deg,#DFBAB1, #D16D6A); color: #992B15; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }

@@ -1,0 +1,219 @@
+{% extends "adminbase.html" %}
+{% block title %}Donations{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+.dashboard-header {
+        background: linear-gradient(135deg, #3d1f1f 0%, #2a1515 50%, #1a0d0d 100%);
+        padding: 40px 30px;
+        margin: -30px -30px 30px -30px;
+        border-radius: 15px 15px 0 0;
+        color: white;
+    }
+
+    .dashboard-header h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .dashboard-header p {
+        font-size: 15px;
+        opacity: 0.95;
+        line-height: 1.6;
+    }
+
+    .quick-access {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-top: 20px;
+    }
+
+    .qa-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+
+    .qa-link:hover {
+        transform: translateY(-8px);
+    }
+
+    .qa-card {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border-top: 4px solid;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+    }
+
+    .qa-card:hover {
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .qa-card.blue {
+        border-top-color: #4A90E2;
+    }
+
+    .qa-card.blue .qa-icon {
+        color: #4A90E2;
+    }
+
+    .qa-card.orange {
+        border-top-color: #ff9d5b;
+    }
+
+    .qa-card.orange .qa-icon {
+        color: #ff9d5b;
+    }
+
+    .qa-card.purple {
+        border-top-color: #7a6fc4;
+    }
+
+    .qa-card.purple .qa-icon {
+        color: #7a6fc4;
+    }
+
+    .qa-card.pink {
+        border-top-color: #d08370;
+    }
+
+    .qa-card.pink .qa-icon {
+        color: #d08370;
+    }
+
+    .qa-icon {
+        font-size: 50px;
+        margin-bottom: 20px;
+        transition: transform 0.3s ease;
+    }
+
+    .qa-card:hover .qa-icon {
+        transform: scale(1.1);
+    }
+
+    .qa-card h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .qa-card p {
+        font-size: 14px;
+        color: #666;
+        margin: 0;
+    }
+
+</style>
+{% endblock %}
+
+{% block quick_access %}
+<div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p>Welcome back — quick access to common tasks.</p>
+</div>
+
+<div class="quick-access">
+    <a href="{{ url_for('donations') }}" class="qa-link">
+        <div class="qa-card blue">
+            <div class="qa-icon"><i class="fas fa-hand-holding-usd"></i></div>
+            <h3>Manage Donations</h3>
+            <p>Track and manage donations</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('parishioners') }}" class="qa-link">
+        <div class="qa-card orange">
+            <div class="qa-icon"><i class="fas fa-users"></i></div>
+            <h3>Manage Parishioners</h3>
+            <p>View and manage parishioners</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('churches') }}" class="qa-link">
+        <div class="qa-card purple">
+            <div class="qa-icon"><i class="fas fa-church"></i></div>
+            <h3>Manage Churches</h3>
+            <p>View and manage parishes</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('reports') }}" class="qa-link">
+        <div class="qa-card pink">
+            <div class="qa-icon"><i class="fas fa-chart-bar"></i></div>
+            <h3>View Reports</h3>
+            <p>Analytics and insights</p>
+        </div>
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Donations Management</h3>
+    <a href="{{ url_for('donation_add_form') }}">
+        <button class="add-btn">+ Add Donation</button>
+    </a>
+
+    </div>
+
+        <input type="text" class="donation-search" placeholder="Search donations...">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Parishioner Name</th>
+                <th>Church</th>
+                <th>Amount</th> 
+                <th>Date</th>
+                <th>Payment Method</th>
+                <th>Actions</th>
+            
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for donation in donations %}
+            <tr>
+                <td>{{ donation.parishioner_name }}</td>
+                <td>{{ donation.church_name }}</td>
+                <td>₱{{ "{:,.2f}".format(donation.amount) }}</td>
+                <td>{{ donation.date }}</td>
+                <td>{{ donation.payment_method }}</td>
+                <td>
+                                  
+                        <a href="{{ url_for('donation_edit_form', donation_id=donation.donation_id) }}" class="crud-btn edit-btn" title="Edit" style="text-decoration: none;">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#274483">
+                                <path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"/>
+                            </svg>
+                        </a>
+
+                        
+                        <form action="{{ url_for('donation_delete', donation_id=donation.donation_id) }}" method="POST" style="display:inline;">
+                            <button class="crud-btn" id="delete-btn" onclick="return confirm('Delete this donation?')">
+                                <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#BB271A">
+                                    <path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/>
+                                </svg>
+                            </button>
+                        </form>
+
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
