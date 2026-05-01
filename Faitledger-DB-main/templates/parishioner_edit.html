@@ -1,0 +1,41 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Edit Parishioner{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Edit Parishioner</h2>
+    <form action="{{ url_for('parishioner_edit_submit', parishioner_id=parishioner.parishioner_id) }}" method="POST">
+        <label>First Name:</label><br>
+        <input type="text" name="first_name" value="{{ parishioner.first_name }}" required><br><br>
+
+        <label>Last Name:</label><br>
+        <input type="text" name="last_name" value="{{ parishioner.last_name }}" required><br><br>
+
+        <label>Email:</label><br>
+        <input type="email" name="email" value="{{ parishioner.email }}" required><br><br>
+
+        <label>Phone:</label><br>
+        <input type="text" name="phone" value="{{ parishioner.phone }}"><br><br>
+
+        <label>Church:</label><br>
+        <select name="church_id" required>
+            <option value="" disabled>Select Church</option>
+            {% for church in churches %}
+            <option value="{{ church.church_id }}" {% if church.church_id == parishioner.church_id %}selected{% endif %}>
+                {{ church.church_name }}
+            </option>
+            {% endfor %}
+        </select><br><br>
+
+        <div class="btn-group full">
+            <button type="submit" class="btn-submit">Update Parishioner</button>
+            <a href="{{ url_for('parishioners') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

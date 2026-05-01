@@ -1,0 +1,96 @@
+body {
+    background: white;
+    font-family: Arial, sans-serif;
+}
+
+/* Main form container */
+.form-wrapper {
+    background: linear-gradient(135deg, #992B15 0%, #D08370 100%);
+    max-width: 900px;
+    width: 100%;
+    margin: 30px auto;
+    padding: 28px;
+    border-radius: 12px;
+    color: #ffffff;
+}
+
+/* Header title */
+.form-wrapper h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 25px;
+}
+
+/* Grid layout */
+form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+/* Label styling */
+label {
+    font-size: 14px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+/* Inputs and selects */
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    background: #ffffff;
+    color: #141313;
+}
+
+textarea {
+    resize: none;
+}
+
+/* Full-width elements */
+.full {
+    grid-column: span 2;
+}
+
+/* Buttons */
+.btn-group {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.btn-cancel,
+.btn-submit {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+}
+
+/* Cancel button */
+.btn-cancel {
+    background: #f3ebe7;
+    color: #992B15;
+    border: 1px solid rgba(153,43,21,0.06);
+}
+
+/* Submit button */
+.btn-submit {
+    background: linear-gradient(135deg, #992B15 0%, #D08370 100%);
+    color: white;
+}
+
+/* Hover effects */
+.btn-cancel:hover,
+.btn-submit:hover {
+    opacity: 0.85;
+}

@@ -1,0 +1,34 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Edit Church{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Edit Church</h2>
+  <form action="{{ url_for('church_edit_submit', church_id=church.church_id) }}" method="POST">
+
+        <label>Church Name:</label><br>
+        <input type="text" name="church_name" value="{{ church.church_name }}" required><br><br>
+
+        <label>Location:</label><br>
+        <input type="text" name="location" value="{{ church.location }}" required><br><br>
+
+        <label>Contact Info:</label><br>
+        <input type="text" name="contact_info" value="{{ church.contact_info }}"><br><br>
+
+        <div class="btn-group full">
+          
+            <button type="submit" class="btn-submit">Update Church</button>
+
+           
+            <a href="{{ url_for('churches') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+
+
+{% endblock %}

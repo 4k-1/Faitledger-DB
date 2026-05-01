@@ -1,0 +1,51 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Edit Donation{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Edit Donation</h2>
+    <form action="{{ url_for('donation_edit_submit', donation_id=donation.donation_id) }}" method="POST">
+        <label>Parishioner Name:</label><br>
+        <input type="text" name="parishioner_name" value="{{ donation.parishioner_name }}" required><br><br>
+
+        <label>Church:</label><br>
+        <select name="church_id" required>
+            <option value="" disabled>Select Church</option>
+            {% for church in churches %}
+            <option value="{{ church.church_id }}" {% if church.church_id == donation.church_id %}selected{% endif %}>
+                {{ church.church_name }}
+            </option>
+            {% endfor %}
+        </select><br><br>
+
+        <label>Donation Type:</label><br>
+        <select name="donation_type" required>
+            <option value="">Select type...</option>
+            <option value="tithe" {% if donation.donation_type == 'tithe' %}selected{% endif %}>Tithe</option>
+            <option value="offering" {% if donation.donation_type == 'offering' %}selected{% endif %}>Offering</option>
+            <option value="special collection" {% if donation.donation_type == 'special collection' %}selected{% endif %}>Special Collection</option>
+            <option value="pledge" {% if donation.donation_type == 'pledge' %}selected{% endif %}>Pledge</option>
+        </select><br><br>
+
+        <label>Amount (PHP):</label><br>
+        <input type="number" name="amount" min="1" step="0.01" value="{{ donation.amount }}" required><br><br>
+
+        <label>Payment Method:</label><br>
+        <select name="payment_method" required>
+            <option value="gcash" {% if donation.payment_method == 'gcash' %}selected{% endif %}>GCash</option>
+            <option value="paymaya" {% if donation.payment_method == 'paymaya' %}selected{% endif %}>PayMaya</option>
+            <option value="bank" {% if donation.payment_method == 'bank' %}selected{% endif %}>Bank Transfer</option>
+        </select><br><br>
+
+        <div class="btn-group full">
+            <button type="submit" class="btn-submit">Update Donation</button>
+            <a href="{{ url_for('donations') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

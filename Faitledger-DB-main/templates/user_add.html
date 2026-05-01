@@ -1,0 +1,41 @@
+{% extends "adminbase.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/addForm.css') }}">
+{% endblock %}
+
+{% block title %}Add User{% endblock %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Add New User</h2>
+    <form action="{{ url_for('user_add_submit') }}" method="POST">
+        <label>Username:</label><br>
+        <input type="text" name="username" placeholder="Enter username" required><br><br>
+
+        <label>Password:</label><br>
+        <input type="password" name="password" placeholder="Enter password" required><br><br>
+
+        <label>Role:</label><br>
+        <select name="role" required>
+            <option value="">Select Role</option>
+            <option value="admin">Admin</option>
+            <option value="staff">Staff</option>
+          
+        </select><br><br>
+
+        <label>Church (Optional):</label><br>
+        <select name="church_id">
+            <option value="">No Specific Church (System Admin)</option>
+            {% for church in churches %}
+            <option value="{{ church.church_id }}">{{ church.church_name }}</option>
+            {% endfor %}
+        </select><br><br>
+
+        <div class="btn-group full">
+            <button type="submit" class="btn-submit">Add User</button>
+            <a href="{{ url_for('user_list') }}" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+/* ===== CARD ===== */
+.donation-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 0;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+    animation: fadeIn 0.3s ease;
+}
+
+/* ===== HEADER ===== */
+.donation-header {
+    background: #3f516d;
+    color: white;
+    padding: 18px 25px;
+    border-radius: 14px 14px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+    font-size: 14px;
+}
+
+.add-btn {
+    background: #28a745;
+    color: white;
+}
+
+.add-btn:hover {
+    transform: scale(1.05);
+    background: #20963b;
+}
+
+.delete-btn {
+    background: #dc3545;
+    color: white;
+}
+
+.delete-btn:hover {
+    transform: scale(1.05);
+    background: #b52c39;
+}
+
+/* ===== TABLE ===== */
+.modern-table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow: hidden;
+    margin-top: 15px;
+}
+
+.modern-table thead {
+    background: #eef1f6;
+}
+
+.modern-table th,
+.modern-table td {
+    padding: 14px;
+    text-align: left;
+}
+
+.modern-table tbody tr {
+    transition: 0.2s ease;
+}
+
+.modern-table tbody tr:hover {
+    background: #f6f8fc;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.icon-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.2s ease;
+}
+
+.icon-btn.edit {
+    color: #ffc107;
+}
+
+.icon-btn.delete {
+    color: #dc3545;
+}
+
+.icon-btn:hover {
+    transform: scale(1.2);
+}
+
+/* ===== PAGINATION ===== */
+.pagination-area {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.page-btn {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.page-btn:hover {
+    background: #3f516d;
+    color: white;
+}
+
+.page-btn.active {
+    background: #3f516d;
+    color: white;
+}
+
+/* ===== MODAL ===== */
+.custom-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.modal-content {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    width: 380px;
+    animation: scaleIn 0.25s ease;
+}
+
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+.modal-footer {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cancel-btn {
+    background: #777;
+    color: white;
+}
+
+.cancel-btn:hover {
+    background: #555;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+    from { opacity: 0 }
+    to { opacity: 1 }
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0.9) }
+    to { transform: scale(1) }
+}
