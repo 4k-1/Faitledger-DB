@@ -5,6 +5,16 @@ from datetime import datetime
 import hashlib
 from functools import wraps
 
+# FOR REPORTS
+from io import BytesIO
+from reportlab.lib.pagesizes import landscape, letter
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from flask import request, send_file
+
+
 app = Flask(__name__, static_folder="static", template_folder="templates")
 app.secret_key = 'your-secret-key-here'  # Change to a secure key in production
 
@@ -934,113 +944,489 @@ def api_audit_logs():
 @app.route('/api/donation-stats', methods=['GET'])
 def api_donation_stats():
     """Get donation statistics (total, average, count)"""
-    church_id = request.args.get('church_id')
-    
-    if church_id:
-        stats = getprocess("""
-            SELECT 
-                COUNT(*) as total_donations,
-                COALESCE(SUM(amount), 0) as total_amount,
-                COALESCE(AVG(amount), 0) as average_amount
-            FROM donation
-            WHERE church_id = ?
-        """, [church_id])
-    else:
-        stats = getprocess("""
-            SELECT 
-                COUNT(*) as total_donations,
-                COALESCE(SUM(amount), 0) as total_amount,
-                COALESCE(AVG(amount), 0) as average_amount
-            FROM donation
-        """)
-    
-    if stats:
-        return jsonify(stats[0])
-    return jsonify({"total_donations": 0, "total_amount": 0, "average_amount": 0})
 
+    church_id = request.args.get('church_id')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    query = """
+        SELECT 
+            COUNT(*) as total_donations,
+            COALESCE(SUM(amount), 0) as total_amount,
+            COALESCE(AVG(amount), 0) as average_amount
+        FROM donation
+        WHERE 1=1
+    """
+
+    params = []
+
+    if church_id:
+        query += " AND church_id = ?"
+        params.append(church_id)
+
+    if start_date:
+        query += " AND DATE(date) >= ?"
+        params.append(start_date)
+
+    if end_date:
+        query += " AND DATE(date) <= ?"
+        params.append(end_date)
+
+    stats = getprocess(query, params)
+
+    if stats:
+        print(stats[0])
+        return jsonify(stats[0])
+
+    return jsonify({
+        "total_donations": 0,
+        "total_amount": 0,
+        "average_amount": 0
+    })
 
 @app.route('/api/donation-trend', methods=['GET'])
 def api_donation_trend():
     """Get donation trends by period (daily, weekly, monthly)"""
+
     period = request.args.get('period', 'daily')
     church_id = request.args.get('church_id')
-    
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    # Grouping logic
     if period == 'monthly':
-        date_format = "%Y-%m"
-        label_query = "strftime('%Y-%m', d.date)"
+        group_field = "strftime('%Y-%m', d.date)"
     elif period == 'weekly':
-        date_format = "%Y-W%W"
-        label_query = "strftime('%Y-W%W', d.date)"
-    else:  # daily
-        date_format = "%Y-%m-%d"
-        label_query = "strftime('%Y-%m-%d', d.date)"
-    
-    if church_id:
-        data = getprocess(f"""
-            SELECT 
-                {label_query} as period,
-                SUM(d.amount) as total_amount
-            FROM donation d
-            WHERE d.church_id = ?
-            GROUP BY {label_query}
-            ORDER BY d.date ASC
-        """, [church_id])
+        group_field = "strftime('%Y-%W', d.date)"
     else:
-        data = getprocess(f"""
-            SELECT 
-                {label_query} as period,
-                SUM(d.amount) as total_amount
-            FROM donation d
-            GROUP BY {label_query}
-            ORDER BY d.date ASC
-        """)
-    
+        group_field = "strftime('%Y-%m-%d', d.date)"
+
+    query = f"""
+        SELECT 
+            {group_field} as period,
+            SUM(d.amount) as total_amount
+        FROM donation d
+        WHERE 1=1
+    """
+
+    params = []
+
+    # Church filter
+    if church_id:
+        query += " AND d.church_id = ?"
+        params.append(church_id)
+
+    # Date range filter 
+    if start_date:
+        query += " AND DATE(d.date) >= ?"
+        params.append(start_date)
+
+    if end_date:
+        query += " AND DATE(d.date) <= ?"
+        params.append(end_date)
+
+    query += f"""
+        GROUP BY {group_field}
+        ORDER BY period ASC
+    """
+
+    data = getprocess(query, params)
+
     labels = [row['period'] for row in data]
     amounts = [float(row['total_amount']) for row in data]
-    
-    return jsonify({"labels": labels, "amounts": amounts})
-
+    print(labels)
+    print(amounts)
+    return jsonify({
+        "labels": labels,
+        "amounts": amounts
+    })
 
 @app.route('/api/top-donors', methods=['GET'])
 def api_top_donors():
     """Get top donors with highest total donation amounts"""
+
     church_id = request.args.get('church_id')
-    
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    query = """
+        SELECT 
+            p.parishioner_id,
+            COALESCE(p.first_name || ' ' || p.last_name, 'Unknown Donor') as parishioner_name,
+            c.church_name,
+            SUM(d.amount) as total_donated
+        FROM donation d
+        LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
+        LEFT JOIN church c ON c.church_id = d.church_id
+        WHERE 1=1
+    """
+
+    params = []
+
+    # Church filter
     if church_id:
-        donors = getprocess("""
-            SELECT 
-                p.parishioner_id,
-                p.first_name || ' ' || p.last_name as parishioner_name,
-                c.church_name,
-                SUM(d.amount) as total_donated
-            FROM donation d
-            LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
-            LEFT JOIN church c ON c.church_id = d.church_id
-            WHERE d.church_id = ?
-            GROUP BY p.parishioner_id
-            ORDER BY SUM(d.amount) DESC
-            LIMIT 10
-        """, [church_id])
-    else:
-        # Get top donors across all churches, grouped by church
-        donors = getprocess("""
-            SELECT 
-                p.parishioner_id,
-                p.first_name || ' ' || p.last_name as parishioner_name,
-                c.church_name,
-                SUM(d.amount) as total_donated
-            FROM donation d
-            LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
-            LEFT JOIN church c ON c.church_id = d.church_id
-            GROUP BY p.parishioner_id, c.church_id
-            ORDER BY c.church_id, SUM(d.amount) DESC
-        """)
-    
+        query += " AND d.church_id = ?"
+        params.append(church_id)
+
+    # Date range filter (IMPORTANT ADDITION)
+    if start_date:
+        query += " AND DATE(d.date) >= ?"
+        params.append(start_date)
+
+    if end_date:
+        query += " AND DATE(d.date) <= ?"
+        params.append(end_date)
+
+    query += """
+        GROUP BY d.parishioner_id, d.church_id
+        ORDER BY SUM(d.amount) DESC
+        LIMIT 10
+    """
+
+    donors = getprocess(query, params)
+
     return jsonify(donors)
 
+@app.route('/api/donations-filtered', methods=['GET'])
+def api_donations_filtered():
+
+    church_id = request.args.get('church_id')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    query = """
+        SELECT 
+            d.donation_id,
+            COALESCE(p.first_name || ' ' || p.last_name, 'Unknown') AS parishioner_name,
+            c.church_name,
+            d.amount,
+            d.donation_type,
+            d.payment_method,
+            d.date
+        FROM donation d
+        LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
+        LEFT JOIN church c ON c.church_id = d.church_id
+        WHERE 1=1
+    """
+
+    params = []
+
+    if church_id:
+        query += " AND d.church_id = ?"
+        params.append(church_id)
+
+    if start_date:
+        query += " AND DATE(d.date) >= ?"
+        params.append(start_date)
+
+    if end_date:
+        query += " AND DATE(d.date) <= ?"
+        params.append(end_date)
+
+    query += " ORDER BY d.date DESC"
+
+    data = getprocess(query, params)
+
+    return jsonify(data)
 
 
+@app.route('/api/donation-types', methods=['GET'])
+def api_donation_types():
 
+    church_id = request.args.get('church_id')
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+
+    query = """
+        SELECT 
+            d.donation_type,
+            COUNT(*) as total_count,
+            SUM(d.amount) as total_amount
+        FROM donation d
+        WHERE 1=1
+    """
+
+    params = []
+
+    if church_id:
+        query += " AND d.church_id = ?"
+        params.append(church_id)
+
+    if start_date:
+        query += " AND DATE(d.date) >= ?"
+        params.append(start_date)
+
+    if end_date:
+        query += " AND DATE(d.date) <= ?"
+        params.append(end_date)
+
+    query += """
+        GROUP BY d.donation_type
+        ORDER BY total_amount DESC
+    """
+
+    data = getprocess(query, params)
+
+    return jsonify(data)
+
+
+# ── Palette ────────────────────────────────────────────────────────────────────
+RED         = colors.HexColor("#7B1C1C")
+RED_BG      = colors.HexColor("#F9F0F0")
+GREY_DARK   = colors.HexColor("#444444")
+GREY_MID    = colors.HexColor("#888888")
+GREY_LIGHT  = colors.HexColor("#F5F5F5")
+GREY_BORDER = colors.HexColor("#DDDDDD")
+WHITE       = colors.white
+BLACK       = colors.HexColor("#1A1A1A")
+ 
+FULL_WIDTH  = 732   # 792pt page - 30pt margins each side
+COL3        = FULL_WIDTH / 3
+ 
+
+# ── Page header/footer drawn on every page ────────────────────────────────────
+def _draw_page_chrome(canvas, doc):
+    canvas.saveState()
+    w, h = landscape(letter)
+ 
+    # Top red banner
+    canvas.setFillColor(RED)
+    canvas.rect(0, h - 48, w, 48, fill=1, stroke=0)
+    canvas.setFillColor(WHITE)
+    canvas.setFont("Helvetica-Bold", 20)
+    canvas.drawString(30, h - 32, "Donation Report")
+    canvas.setFont("Helvetica", 9)
+    canvas.setFillColor(colors.HexColor("#FFCCCC"))
+    canvas.drawString(30, h - 44, "Parish Financial Overview")
+ 
+    # Footer
+    canvas.setStrokeColor(GREY_BORDER)
+    canvas.setLineWidth(0.5)
+    canvas.line(30, 24, w - 30, 24)
+    canvas.setFont("Helvetica", 8)
+    canvas.setFillColor(GREY_MID)
+    canvas.drawString(30, 12, "Confidential – For internal use only")
+    canvas.drawRightString(w - 30, 12, f"Page {doc.page}")
+ 
+    canvas.restoreState()
+
+@app.route("/api/reports/donations/pdf", methods=["GET"])
+@login_required
+def export_donations_pdf():
+ 
+    church_id  = request.args.get("church_id")
+    start_date = request.args.get("start_date")
+    end_date   = request.args.get("end_date")
+ 
+    # ---------- MAIN QUERY ----------
+    query = """
+        SELECT 
+            d.donation_id,
+            COALESCE(p.first_name || ' ' || p.last_name, 'Unknown') AS parishioner_name,
+            c.church_name,
+            d.amount,
+            d.donation_type,
+            d.payment_method,
+            d.date
+        FROM donation d
+        LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
+        LEFT JOIN church c ON c.church_id = d.church_id
+        WHERE 1=1
+    """
+    params = []
+    if church_id:
+        query += " AND d.church_id = ?"
+        params.append(church_id)
+    if start_date:
+        query += " AND DATE(d.date) >= ?"
+        params.append(start_date)
+    if end_date:
+        query += " AND DATE(d.date) <= ?"
+        params.append(end_date)
+    query += " ORDER BY d.date DESC"
+ 
+    data = getprocess(query, params)
+ 
+    # ---------- SUMMARY QUERY ----------
+    summary = getprocess(f"""
+        SELECT 
+            COUNT(*) as total_count,
+            COALESCE(SUM(amount), 0) as total_amount,
+            COALESCE(AVG(amount), 0) as avg_amount
+        FROM donation d
+        WHERE 1=1
+        {"AND d.church_id = ?" if church_id else ""}
+    """, [church_id] if church_id else [])[0]
+ 
+    # ---------- TOP DONORS ----------
+    top_donors = getprocess("""
+        SELECT 
+            COALESCE(p.first_name || ' ' || p.last_name, 'Unknown') AS name,
+            SUM(d.amount) as total
+        FROM donation d
+        LEFT JOIN parishioner p ON p.parishioner_id = d.parishioner_id
+        WHERE 1=1
+        """ + (" AND d.church_id = ?" if church_id else "") + """
+        GROUP BY d.parishioner_id
+        ORDER BY total DESC
+        LIMIT 5
+    """, [church_id] if church_id else [])
+ 
+    # ---------- PDF SETUP ----------
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(letter),
+        rightMargin=30, leftMargin=30,
+        topMargin=68,   bottomMargin=40,  # extra top margin for red banner
+    )
+    elements = []
+ 
+    church_name = data[0]["church_name"] if church_id and data else "All Churches"
+ 
+    # ── Paragraph style helpers ────────────────────────────────────────────────
+    def ps(name, size, font="Helvetica", color=BLACK, align=TA_LEFT, **kw):
+        return ParagraphStyle(name, fontSize=size, fontName=font,
+                              textColor=color, alignment=align, **kw)
+ 
+    def th(text, align=TA_LEFT):
+        return Paragraph(text, ps("th", 8, "Helvetica-Bold", WHITE, align))
+ 
+    def td(text, align=TA_LEFT, bold=False, color=BLACK):
+        return Paragraph(str(text), ps("td", 8,
+            "Helvetica-Bold" if bold else "Helvetica", color, align))
+ 
+    def section_label(text):
+        return Paragraph(text, ps("sec", 10, "Helvetica-Bold", RED, spaceAfter=5))
+ 
+    shared_body_style = [
+        ("TOPPADDING",    (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 10),
+        ("LINEBELOW",     (0, 0), (-1, -1), 0.3, GREY_BORDER),
+        ("ROWBACKGROUNDS",(0, 1), (-1, -1), [WHITE, GREY_LIGHT]),
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+        ("BACKGROUND",    (0, 0), (-1,  0), RED),
+    ]
+ 
+    # ── FILTER BAR ─────────────────────────────────────────────────────────────
+    filter_table = Table(
+        [
+            [Paragraph("CHURCH",     ps("fl", 7, "Helvetica-Bold", GREY_MID)),
+             Paragraph("START DATE", ps("fl", 7, "Helvetica-Bold", GREY_MID)),
+             Paragraph("END DATE",   ps("fl", 7, "Helvetica-Bold", GREY_MID))],
+            [Paragraph(church_name,           ps("fv", 11, "Helvetica-Bold", RED)),
+             Paragraph(start_date or "—",     ps("fv", 11, "Helvetica-Bold", BLACK)),
+             Paragraph(end_date   or "—",     ps("fv", 11, "Helvetica-Bold", BLACK))],
+        ],
+        colWidths=[COL3, COL3, COL3]
+    )
+    filter_table.setStyle(TableStyle([
+        ("BACKGROUND",    (0, 0), (-1, -1), GREY_LIGHT),
+        ("BACKGROUND",    (0, 0), (0,  -1), RED_BG),
+        ("BOX",           (0, 0), (-1, -1), 0.5, GREY_BORDER),
+        ("LINEBEFORE",    (1, 0), (-1, -1), 0.5, GREY_BORDER),
+        ("TOPPADDING",    (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    elements.append(filter_table)
+    elements.append(Spacer(1, 18))
+ 
+    # ── SUMMARY CARDS ──────────────────────────────────────────────────────────
+    card_w = COL3 - 6
+ 
+    def summary_card(label, value, highlight=False):
+        t = Table(
+            [[Paragraph(label, ps("cl", 7, "Helvetica-Bold", RED if highlight else GREY_MID))],
+             [Paragraph(value,  ps("cv", 15, "Helvetica-Bold", RED if highlight else BLACK))]],
+            colWidths=[card_w - 24]
+        )
+        t.setStyle(TableStyle([
+            ("TOPPADDING",    (0,0), (-1,-1), 4),
+            ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+        ]))
+        outer = Table([[t]], colWidths=[card_w])
+        outer.setStyle(TableStyle([
+            ("BACKGROUND",    (0,0), (-1,-1), RED_BG if highlight else GREY_LIGHT),
+            ("BOX",           (0,0), (-1,-1), 1 if highlight else 0.5,
+                              RED if highlight else GREY_BORDER),
+            ("LEFTPADDING",   (0,0), (-1,-1), 12),
+            ("RIGHTPADDING",  (0,0), (-1,-1), 12),
+            ("TOPPADDING",    (0,0), (-1,-1), 8),
+            ("BOTTOMPADDING", (0,0), (-1,-1), 8),
+        ]))
+        return outer
+ 
+    cards = Table([[
+        summary_card("TOTAL DONATIONS",  str(summary["total_count"])),
+        summary_card("TOTAL AMOUNT",     f"P{float(summary['total_amount']):,.2f}", highlight=True),
+        summary_card("AVERAGE DONATION", f"P{float(summary['avg_amount']):,.2f}"),
+    ]], colWidths=[card_w + 6] * 3, hAlign="LEFT")
+    cards.setStyle(TableStyle([
+        ("LEFTPADDING",  (0,0), (-1,-1), 3),
+        ("RIGHTPADDING", (0,0), (-1,-1), 3),
+    ]))
+    elements.append(cards)
+    elements.append(Spacer(1, 20))
+ 
+    # ── TOP DONORS ─────────────────────────────────────────────────────────────
+    elements.append(section_label("TOP DONORS"))
+    TOP_COLS = [36, FULL_WIDTH - 36 - 150, 150]
+ 
+    top_rows = [[th("#", TA_CENTER), th("Name"), th("Total Donated", TA_RIGHT)]]
+    for i, d in enumerate(top_donors):
+        top_rows.append([
+            td(str(i + 1), TA_CENTER, color=GREY_MID),
+            td(d["name"]),
+            td(f"P{float(d['total']):,.2f}", TA_RIGHT, bold=True, color=RED),
+        ])
+ 
+    top_table = Table(top_rows, colWidths=TOP_COLS)
+    top_table.setStyle(TableStyle(shared_body_style))
+    elements.append(top_table)
+    elements.append(Spacer(1, 20))
+ 
+    # ── DONATION RECORDS ───────────────────────────────────────────────────────
+    # ID  | Parishioner | Church | Amount | Type | Payment | Date  → sum = 732
+    # 40  |     175     |  145   |   90   |  100 |   100   |  82
+    elements.append(section_label("DONATION RECORDS"))
+    MAIN_COLS = [40, 175, 145, 90, 100, 100, 82]
+ 
+    main_rows = [[
+        th("ID", TA_CENTER), th("Parishioner"), th("Church"),
+        th("Amount", TA_RIGHT), th("Type", TA_CENTER),
+        th("Payment", TA_CENTER), th("Date", TA_CENTER),
+    ]]
+    for row in data:
+        main_rows.append([
+            td(row["donation_id"],       TA_CENTER, color=GREY_MID),
+            td(row["parishioner_name"]),
+            td(row["church_name"],       color=GREY_DARK),
+            td(f"P{float(row['amount']):,.2f}", TA_RIGHT, bold=True, color=RED),
+            td(row["donation_type"],     TA_CENTER),
+            td(row["payment_method"],    TA_CENTER),
+            td(str(row["date"]),         TA_CENTER, color=GREY_MID),
+        ])
+ 
+    main_table = Table(main_rows, colWidths=MAIN_COLS, repeatRows=1)
+    main_table.setStyle(TableStyle(shared_body_style))
+    elements.append(main_table)
+ 
+    # ---------- BUILD ----------
+    doc.build(elements, onFirstPage=_draw_page_chrome, onLaterPages=_draw_page_chrome)
+    buffer.seek(0)
+ 
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name="donation_report.pdf",
+        mimetype="application/pdf",
+    )
+ 
 
 '''
 #THIS IS FOR SEARCHING

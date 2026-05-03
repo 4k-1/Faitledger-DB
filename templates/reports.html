@@ -245,6 +245,92 @@
     .period-btn:hover {
         color: #992B15;
     }
+
+    .filter-group input[type="date"] {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        background-color: white;
+        cursor: pointer;
+    }
+
+    .filter-group input[type="date"]:focus {
+        outline: none;
+        border-color: #992B15;
+        box-shadow: 0 0 0 3px rgba(153, 43, 21, 0.08);
+    }
+
+    /* DONATION TYPE */
+    /* ===== DONATION TYPE GRID (IMPROVED) ===== */
+.type-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+    margin-top: 10px;
+}
+
+/* CARD */
+.type-card {
+    background: linear-gradient(145deg, #ffffff, #fafafa);
+    border: 1px solid #eee;
+    padding: 18px 18px 16px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+/* subtle accent bar */
+.type-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 4px;
+    width: 100%;
+    background: linear-gradient(90deg, #992B15, #D08370);
+}
+
+/* hover effect */
+.type-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+}
+
+/* TITLE */
+.type-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+/* AMOUNT */
+.type-amount {
+    font-size: 22px;
+    font-weight: 800;
+    color: #992B15;
+    letter-spacing: 0.3px;
+}
+
+/* META */
+.type-meta {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #777;
+}
+
+/* EMPTY STATE */
+.empty-message {
+    text-align: center;
+    padding: 30px;
+    color: #999;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 1px dashed #ddd;
+}
 </style>
 {% endblock %}
 
@@ -259,7 +345,7 @@
     <!-- Filter Section - Only for System Admin -->
     {% if session.get('role') == 'admin' %}
     <div class="filter-section">
-        <div class="filter-group">
+        <div class="filter-group" style="margin-right: 2rem;">
             <label>Church:</label>
             <select id="churchFilter" onchange="updateCharts()">
                 <option value="">All Churches</option>
@@ -268,10 +354,30 @@
                 {% endfor %}
             </select>
         </div>
+
+        <div class="filter-group">
+            <label>From:</label>
+            <input type="date" id="startDate" onchange="updateCharts(); updateTopDonors();">
+        </div>
+
+        <div class="filter-group">
+            <label>To:</label>
+            <input type="date" id="endDate" onchange="updateCharts(); updateTopDonors();">
+        </div>
     </div>
     {% else %}
     <!-- Church Staff - Show their church info -->
     <div class="filter-section">
+        <div class="filter-group">
+            <label>From:</label>
+            <input type="date" id="startDate" onchange="updateCharts(); updateTopDonors();">
+        </div>
+
+        <div class="filter-group">
+            <label>To:</label>
+            <input type="date" id="endDate" onchange="updateCharts(); updateTopDonors();">
+        </div>
+
         <div class="filter-group">
             <label>Your Church:</label>
             <strong style="padding: 10px 15px; background: #e0f2ff; border-radius: 6px;">
@@ -289,6 +395,10 @@
     </div>
     <input type="hidden" id="churchFilter" value="{{ churches[0].church_id if churches else '' }}">
     {% endif %}
+
+    <button onclick="downloadPDF()" style="padding:10px 15px; margin-bottom: 1rem; background:#992B15; color:white; border:none; border-radius:6px;">
+        Download PDF Report
+    </button>
 
     <!-- Quick Stats -->
     <div class="stats-grid">
@@ -324,31 +434,42 @@
         </div>
     </div>
 
-    <!-- Top Donors Section -->
     <div class="chart-section">
-        <div class="chart-title">Top Donors</div>
-        
-        {% if session.get('role') == 'admin' %}
-        <div class="filter-section">
-            <div class="filter-group">
-                <label>Filter by Church:</label>
-                <select id="topDonorChurchFilter" onchange="updateTopDonors()">
-                    <option value="">All Churches</option>
-                    {% for church in churches %}
-                    <option value="{{ church.church_id }}">{{ church.church_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+        <div class="chart-title">Donation Breakdown by Type</div>
+        <div id="donationTypeContainer" class="type-grid"></div>
+    </div>
+    <div id="donationTypeContainer" class="type-grid"></div>
+    <div class="chart-section">
+        <div class="chart-title">Donation Records</div>
+
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>ID</th>
+                        <th>Parishioner</th>
+                        <th>Church</th>
+                        <th>Amount</th>
+                        <th>Type</th>
+                        <th>Payment</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="donationTableBody">
+                    <tr><td colspan="7">Loading...</td></tr>
+                </tbody>
+            </table>
         </div>
-        {% else %}
-        <input type="hidden" id="topDonorChurchFilter" value="{{ churches[0].church_id if churches else '' }}">
-        {% endif %}
+    </div>
+
+    <!-- Top Donors Section -->
+     <div class="chart-section">
+        <div class="chart-title">Top Donors</div>
 
         <div class="top-donors-container" id="topDonorsContainer">
             <div class="empty-message">Loading...</div>
         </div>
     </div>
-</div>
 
 <script>
     let donationChart = null;
@@ -374,13 +495,23 @@
 
     function updateCharts() {
         const churchId = document.getElementById('churchFilter').value;
-        fetchDonationStats(churchId);
-        fetchDonationTrend(churchId, currentPeriod);
+        const startDate = document.getElementById('startDate')?.value;
+        const endDate = document.getElementById('endDate')?.value;
+
+        fetchDonationStats(churchId, startDate, endDate);
+        fetchDonationTrend(churchId, currentPeriod, startDate, endDate);
+        fetchDonationTable(churchId, startDate, endDate);
+        fetchDonationTypes(churchId, startDate, endDate);
+        fetchTopDonors(churchId, startDate, endDate);
     }
 
-    function fetchDonationStats(churchId = '') {
-        let url = '/api/donation-stats';
-        if (churchId) url += `?church_id=${churchId}`;
+
+    function fetchDonationStats(churchId = '', startDate = '', endDate = '') {
+        let url = '/api/donation-stats?';
+
+        if (churchId) url += `church_id=${churchId}&`;
+        if (startDate) url += `start_date=${startDate}&`;
+        if (endDate) url += `end_date=${endDate}&`;
 
         fetch(url)
             .then(res => res.json())
@@ -392,9 +523,25 @@
             .catch(err => console.error('Error fetching stats:', err));
     }
 
-    function fetchDonationTrend(churchId = '', period = 'daily') {
+    function fetchTopDonors(churchId = '', startDate = '', endDate = '') {
+        let url = '/api/top-donors?';
+
+        if (churchId) url += `church_id=${churchId}&`;
+        if (startDate) url += `start_date=${startDate}&`;
+        if (endDate) url += `end_date=${endDate}&`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => renderTopDonors(data))
+            .catch(err => console.error('Error fetching top donors:', err));
+    }
+
+    function fetchDonationTrend(churchId = '', period = 'daily', startDate = '', endDate = '') {
         let url = `/api/donation-trend?period=${period}`;
+
         if (churchId) url += `&church_id=${churchId}`;
+        if (startDate) url += `&start_date=${startDate}`;
+        if (endDate) url += `&end_date=${endDate}`;
 
         fetch(url)
             .then(res => res.json())
@@ -454,14 +601,12 @@
         });
     }
 
-    function updateTopDonors() {
-        const churchId = document.getElementById('topDonorChurchFilter').value;
-        fetchTopDonors(churchId);
-    }
+    function fetchTopDonors(churchId = '', startDate = '', endDate = '') {
+        let url = '/api/top-donors?';
 
-    function fetchTopDonors(churchId = '') {
-        let url = '/api/top-donors';
-        if (churchId) url += `?church_id=${churchId}`;
+        if (churchId) url += `church_id=${churchId}&`;
+        if (startDate) url += `start_date=${startDate}&`;
+        if (endDate) url += `end_date=${endDate}&`;
 
         fetch(url)
             .then(res => res.json())
@@ -509,5 +654,98 @@
             container.appendChild(card);
         });
     }
+
+    function fetchDonationTable(churchId = '', startDate = '', endDate = '') {
+
+        let url = '/api/donations-filtered?';
+
+        if (churchId) url += `church_id=${churchId}&`;
+        if (startDate) url += `start_date=${startDate}&`;
+        if (endDate) url += `end_date=${endDate}&`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById("donationTableBody");
+
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7">No records found</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.map(row => `
+                    <tr>
+                        <td>${row.donation_id}</td>
+                        <td>${row.parishioner_name}</td>
+                        <td>${row.church_name}</td>
+                        <td>₱${parseFloat(row.amount).toFixed(2)}</td>
+                        <td>${row.donation_type}</td>
+                        <td>${row.payment_method}</td>
+                        <td>${row.date}</td>
+                    </tr>
+                `).join('');
+            })
+            .catch(err => console.error(err));
+    }
+
+  function fetchDonationTypes(churchId = '', startDate = '', endDate = '') {
+
+    let url = '/api/donation-types?';
+
+    if (churchId) url += `church_id=${churchId}&`;
+    if (startDate) url += `start_date=${startDate}&`;
+    if (endDate) url += `end_date=${endDate}&`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+
+            const container = document.getElementById("donationTypeContainer");
+
+            if (!data || data.length === 0) {
+                container.innerHTML = "<div class='empty-message'>No data available</div>";
+                return;
+            }
+
+            container.innerHTML = data.map(row => {
+    const amount = Number(row.total_amount || 0).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    return `
+        <div class="type-card">
+            <div class="type-title">
+                ${row.donation_type || 'Unknown Type'}
+            </div>
+
+            <div class="type-amount">
+                ₱${amount}
+            </div>
+
+            <div class="type-meta">
+                ${row.total_count || 0} donations
+            </div>
+        </div>
+    `;
+}).join('');
+
+        })
+        .catch(err => console.error(err));
+}
+
+function downloadPDF() {
+    const churchId = document.getElementById('churchFilter').value;
+    const startDate = document.getElementById('startDate')?.value;
+    const endDate = document.getElementById('endDate')?.value;
+
+    let url = `/api/reports/donations/pdf?`;
+
+    if (churchId) url += `church_id=${churchId}&`;
+    if (startDate) url += `start_date=${startDate}&`;
+    if (endDate) url += `end_date=${endDate}&`;
+
+    window.open(url, "_blank");
+}
 </script>
 {% endblock %}
