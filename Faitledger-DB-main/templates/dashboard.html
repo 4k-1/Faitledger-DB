@@ -1,0 +1,203 @@
+{% extends "adminbase.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #3d1f1f 0%, #2a1515 50%, #1a0d0d 100%);
+        padding: 40px 30px;
+        margin: -30px -30px 30px -30px;
+        border-radius: 15px 15px 0 0;
+        color: white;
+    }
+
+    .dashboard-header h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .dashboard-header p {
+        font-size: 15px;
+        opacity: 0.95;
+        line-height: 1.6;
+    }
+
+    .quick-access {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+        margin-top: 20px;
+    }
+
+    .qa-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+
+    .qa-link:hover {
+        transform: translateY(-8px);
+    }
+
+    .qa-card {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border-top: 4px solid;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 200px;
+    }
+
+    .qa-card:hover {
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .qa-card.blue {
+        border-top-color: #4A90E2;
+    }
+
+    .qa-card.blue .qa-icon {
+        color: #4A90E2;
+    }
+
+    .qa-card.orange {
+        border-top-color: #ff9d5b;
+    }
+
+    .qa-card.orange .qa-icon {
+        color: #ff9d5b;
+    }
+
+    .qa-card.purple {
+        border-top-color: #7a6fc4;
+    }
+
+    .qa-card.purple .qa-icon {
+        color: #7a6fc4;
+    }
+
+    .qa-card.pink {
+        border-top-color: #d08370;
+    }
+
+    .qa-card.pink .qa-icon {
+        color: #d08370;
+    }
+
+    .qa-icon {
+        font-size: 50px;
+        margin-bottom: 20px;
+        transition: transform 0.3s ease;
+    }
+
+    .qa-card:hover .qa-icon {
+        transform: scale(1.1);
+    }
+
+    .qa-card h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .qa-card p {
+        font-size: 14px;
+        color: #666;
+        margin: 0;
+    }
+</style>
+{% endblock %}
+
+{% block quick_access %}
+<div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p>Welcome back! Here's your quick access to key management tools and recent activity.</p>
+</div>
+
+<div class="quick-access">
+    <a href="{{ url_for('donations') }}" class="qa-link">
+        <div class="qa-card blue">
+            <div class="qa-icon"><i class="fas fa-hand-holding-usd"></i></div>
+            <h3>Manage Donations</h3>
+            <p>Track and manage all donations</p>
+        </div>
+    </a>
+
+    <a href="{{url_for('parishioners')}}" class="qa-link">
+        <div class="qa-card orange">
+            <div class="qa-icon"><i class="fas fa-users"></i></div>
+            <h3>Manage Parishioners</h3>
+            <p>View and manage parishioners</p>
+        </div>
+    </a>
+
+    {% if session.get('role') == 'admin' %}
+
+    <a href="{{url_for('churches')}}" class="qa-link">
+        <div class="qa-card purple">
+            <div class="qa-icon"><i class="fas fa-church"></i></div>
+            <h3>Manage Churches</h3>
+            <p>View and manage parishes</p>
+        </div>
+    </a>
+
+    {% endif %}
+
+    <a href="{{url_for('reports')}}" class="qa-link">
+        <div class="qa-card pink">
+            <div class="qa-icon"><i class="fas fa-chart-bar"></i></div>
+            <h3>View Reports</h3>
+            <p>Analytics and insights</p>
+        </div>
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>All Donations</h3>
+    </div>
+
+        <input type="text" class="donation-search" placeholder="Search donations...">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Parishioner Name</th>
+                <th>Church</th>
+                <th>Amount</th>
+                <th>Donation Type</th>
+                <th>Date</th>
+                <th>Payment</th>
+            </tr>
+        </thead>
+
+ <tbody>
+    {% for donation in donations %}
+    <tr>
+        <td>{{ donation.parishioner_name }}</td>
+        <td>{{ donation.church_name }}</td>
+        <td>₱{{ "{:,.2f}".format(donation.amount) }}</td>
+         <td>{{ donation.donation_type }}</td>
+        <td>{{ donation.date }}</td>
+        <td>{{ donation.payment_method }}</td>
+    </tr>
+    {% endfor %}
+</tbody>
+
+
+    </table>
+
+</div>
+{% endblock %}
